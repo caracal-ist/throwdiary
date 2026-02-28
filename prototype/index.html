@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#F8FAFC">
+  <title>投げ込み日記</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=Noto+Sans+JP:wght@300;400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.2/src/thin/style.css">
+  <style>
+    /* ===== RESET & BASE ===== */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #F8FAFC;
+      --glass-bg: rgba(255, 255, 255, 0.65);
+      --glass-border: rgba(255, 255, 255, 0.90);
+      --glass-shadow: 0 4px 24px rgba(15, 23, 42, 0.07);
+      --text: #0F172A;
+      --text-muted: #64748B;
+      --placeholder: #94A3B8;
+      --accent: #F59E0B;
+      --accent-dim: rgba(245, 158, 11, 0.15);
+      --danger: #EF4444;
+      --success: #22C55E;
+      --separator: rgba(15, 23, 42, 0.06);
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    body {
+      font-family: 'Noto Sans JP', 'Hiragino Sans', sans-serif;
+      font-weight: 300;
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    /* ===== AMBIENT BLOBS ===== */
+    .ambient-blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+      animation: floatBlob 12s ease-in-out infinite;
+    }
+
+    .blob-1 {
+      width: 300px;
+      height: 300px;
+      background: rgba(245, 158, 11, 0.12);
+      top: -80px;
+      left: -80px;
+    }
+
+    .blob-2 {
+      width: 340px;
+      height: 340px;
+      background: rgba(148, 163, 184, 0.10);
+      bottom: 40px;
+      right: -100px;
+      animation-delay: -6s;
+    }
+
+    @keyframes floatBlob {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(20px, -20px); }
+    }
+
+    /* ===== GLASS ===== */
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--glass-shadow);
+    }
+
+    /* ===== SCREENS ===== */
+    .screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 24px 20px 120px;
+    }
+
+    /* ===== TYPOGRAPHY ===== */
+    .section-label {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 12px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* ===== ANIMATIONS ===== */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scaleY(0.96); }
+      to   { opacity: 1; transform: scaleY(1); }
+    }
+
+    .fade-section {
+      opacity: 0;
+      animation: fadeUp 0.4s ease both;
+    }
+
+    .entry-pop {
+      animation: popIn 0.2s ease both;
+      transform-origin: top;
+    }
+
+    /* ===== STREAK BAR ===== */
+    #streak-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      box-shadow: var(--glass-shadow);
+      margin-bottom: 16px;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      animation-delay: 0s;
+    }
+
+    #streak-bar .streak-icon { font-size: 18px; }
+
+    #streak-bar .streak-label {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 15px;
+      font-weight: 400;
+      color: var(--text);
+    }
+
+    #streak-bar .streak-num {
+      color: var(--accent);
+    }
+
+    /* ===== ON THIS DAY ===== */
+    #on-this-day {
+      padding: 14px 16px;
+      border-radius: 16px;
+      margin-bottom: 16px;
+      cursor: pointer;
+      animation-delay: 0.08s;
+    }
+
+    .otd-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 12px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .otd-label i { font-size: 14px; }
+
+    #otd-text {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* ===== PLAN / ACTUAL ===== */
+    .day-note-card {
+      padding: 14px 16px;
+      border-radius: 16px;
+      margin-bottom: 16px;
+      cursor: pointer;
+    }
+
+    .day-note-card:active { opacity: 0.85; }
+
+    .note-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .note-display {
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .note-display.empty { color: var(--placeholder); }
+
+    .note-textarea {
+      width: 100%;
+      font-family: 'Noto Sans JP', 'Hiragino Sans', sans-serif;
+      font-size: 13px;
+      font-weight: 300;
+      color: var(--text);
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      line-height: 1.65;
+    }
+
+    .note-save-btn {
+      display: none;
+      margin-top: 10px;
+      padding: 7px 16px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 12px;
+      font-weight: 300;
+      cursor: pointer;
+    }
+
+    /* ===== THROW-IN AREA ===== */
+    #throwin-card {
+      padding: 16px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.90);
+      box-shadow: var(--glass-shadow);
+      animation-delay: 0.16s;
+    }
+
+    #throwin-textarea {
+      width: 100%;
+      font-family: 'Noto Sans JP', 'Hiragino Sans', sans-serif;
+      font-size: 14px;
+      font-weight: 300;
+      color: var(--text);
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      line-height: 1.7;
+      min-height: 72px;
+    }
+
+    #throwin-textarea::placeholder { color: var(--placeholder); }
+
+    .throwin-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      min-height: 32px;
+    }
+
+    #weather-indicator {
+      display: none;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    #post-btn {
+      display: none;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 18px;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 13px;
+      font-weight: 300;
+      cursor: pointer;
+    }
+
+    #post-btn:active { transform: scale(0.96); }
+
+    /* ===== ENTRIES ===== */
+    #entries-section {
+      margin-bottom: 16px;
+      animation-delay: 0.22s;
+    }
+
+    .entries-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .entries-count {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 0;
+      color: var(--text-muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .entry-item {
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.90);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+      margin-bottom: 8px;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: default;
+    }
+
+    .entry-item:last-child { margin-bottom: 0; }
+
+    .entry-meta {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .entry-location {
+      font-size: 12px;
+      color: var(--placeholder);
+      margin-top: 3px;
+    }
+
+    .entry-body {
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.6;
+      word-break: break-all;
+    }
+
+    /* ===== BOTTOM NAV ===== */
+    #bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      border-radius: 20px 20px 0 0;
+      padding: 10px 0 22px;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 6px 22px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 12px;
+      font-weight: 300;
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+
+    .nav-btn i { font-size: 22px; }
+    .nav-btn.active { color: var(--accent); }
+
+    /* ===== TOAST ===== */
+    #toast {
+      position: fixed;
+      bottom: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.90);
+      box-shadow: 0 4px 24px rgba(15, 23, 42, 0.12);
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 300;
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    #toast.toast-error { color: var(--danger); }
+
+    /* ===== MODAL ===== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.30);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-card {
+      background: rgba(255, 255, 255, 0.80);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.90);
+      box-shadow: 0 8px 40px rgba(15, 23, 42, 0.15);
+      border-radius: 20px;
+      padding: 24px 20px;
+      width: 100%;
+      max-width: 320px;
+    }
+
+    .modal-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 18px;
+      font-weight: 400;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .modal-body {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      line-height: 1.65;
+    }
+
+    .modal-actions { display: flex; gap: 10px; }
+
+    .modal-btn {
+      flex: 1;
+      padding: 11px 0;
+      border: none;
+      border-radius: 12px;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 13px;
+      font-weight: 300;
+      cursor: pointer;
+    }
+
+    .modal-btn.cancel {
+      background: rgba(15, 23, 42, 0.06);
+      color: var(--text-muted);
+    }
+
+    .modal-btn.danger {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    /* ===== CALENDAR ===== */
+    #screen-calendar { animation-delay: 0s; }
+
+    .cal-top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .cal-month-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 22px;
+      font-weight: 400;
+      color: var(--text);
+    }
+
+    .cal-nav {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 22px;
+      cursor: pointer;
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+    }
+
+    .cal-weekday {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 6px 0 8px;
+      font-weight: 300;
+    }
+
+    .cal-day {
+      text-align: center;
+      font-size: 14px;
+      color: var(--text);
+      cursor: pointer;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 7px 0 5px;
+      gap: 3px;
+      transition: background 0.12s;
+    }
+
+    .cal-day:active { background: rgba(15, 23, 42, 0.05); }
+    .cal-day.empty { cursor: default; visibility: hidden; }
+
+    .cal-day.today {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .cal-day.today .cal-dot { background: rgba(255, 255, 255, 0.8); }
+
+    .cal-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .cal-dot-empty {
+      width: 4px;
+      height: 4px;
+    }
+
+    /* ===== DAY DETAIL ===== */
+    .detail-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .back-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 22px;
+      cursor: pointer;
+      padding: 2px 4px;
+      display: flex;
+      align-items: center;
+    }
+
+    .detail-date-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--text);
+    }
+
+    .detail-note-card {
+      padding: 14px 16px;
+      border-radius: 16px;
+      margin-bottom: 14px;
+      cursor: default;
+    }
+
+    .detail-note-text {
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin-top: 8px;
+    }
+
+    .detail-note-text.empty { color: var(--placeholder); }
+
+    .timeline-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    /* ===== SEARCH ===== */
+    .search-box-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: 16px;
+      margin-bottom: 16px;
+    }
+
+    .search-box-wrap i { font-size: 18px; color: var(--text-muted); }
+
+    #search-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 14px;
+      font-weight: 300;
+      color: var(--text);
+    }
+
+    #search-input::placeholder { color: var(--placeholder); }
+
+    #search-count {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .search-item {
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.45);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.90);
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .search-item:active { opacity: 0.8; }
+
+    .search-item-date {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .search-item-text {
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    /* ===== RESET BUTTON ===== */
+    .reset-wrap {
+      text-align: center;
+      padding: 20px 0 4px;
+    }
+
+    .reset-link {
+      background: none;
+      border: none;
+      color: var(--placeholder);
+      font-size: 12px;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-weight: 300;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Ambient Blobs -->
+  <div class="ambient-blob blob-1"></div>
+  <div class="ambient-blob blob-2"></div>
+
+  <!-- ===== S01: HOME ===== -->
+  <div id="screen-home" class="screen">
+
+    <div id="streak-bar" class="fade-section">
+      <span class="streak-icon">🔥</span>
+      <span class="streak-label"><span class="streak-num" id="streak-num">0</span>日連続</span>
+    </div>
+
+    <div id="on-this-day" class="glass fade-section" style="display:none">
+      <div class="otd-label"><i class="ph-thin ph-clock-counter-clockwise"></i>On This Day</div>
+      <div id="otd-text"></div>
+    </div>
+
+    <div id="plan-card" class="day-note-card glass fade-section" style="animation-delay:0.12s">
+      <div class="note-header">
+        <span class="section-label">今日の計画</span>
+        <i class="ph-thin ph-pencil-simple" style="font-size:14px;color:var(--placeholder)"></i>
+      </div>
+      <div id="plan-display" class="note-display empty">（未記入）</div>
+      <textarea id="plan-textarea" class="note-textarea" rows="3" placeholder="今日の計画を書く…" style="display:none"></textarea>
+      <button type="button" id="plan-save" class="note-save-btn" onclick="saveNote('plan')">保存</button>
+    </div>
+
+    <div id="throwin-card" class="fade-section">
+      <textarea id="throwin-textarea" rows="3" placeholder="今、何してる？"></textarea>
+      <div class="throwin-footer">
+        <span id="weather-indicator">🌤 天気を取得中…</span>
+        <button type="button" id="post-btn" onclick="handlePost()">↑ 記録する</button>
+      </div>
+    </div>
+
+    <div id="entries-section" class="fade-section">
+      <div class="entries-header">
+        <span class="section-label">今日の記録</span>
+        <span class="entries-count" id="entries-count"></span>
+      </div>
+      <div id="entries-list"></div>
+    </div>
+
+    <div id="actual-card" class="day-note-card glass fade-section" style="animation-delay:0.28s">
+      <div class="note-header">
+        <span class="section-label">今日の実績</span>
+        <i class="ph-thin ph-pencil-simple" style="font-size:14px;color:var(--placeholder)"></i>
+      </div>
+      <div id="actual-display" class="note-display empty">（未記入）</div>
+      <textarea id="actual-textarea" class="note-textarea" rows="3" placeholder="今日の実績を書く…" style="display:none"></textarea>
+      <button type="button" id="actual-save" class="note-save-btn" onclick="saveNote('actual')">保存</button>
+    </div>
+
+    <div class="reset-wrap">
+      <button type="button" class="reset-link" onclick="openResetModal()">サンプルデータに戻す</button>
+    </div>
+
+  </div>
+
+  <!-- ===== S02: CALENDAR ===== -->
+  <div id="screen-calendar" class="screen" style="display:none">
+    <div class="cal-top-header">
+      <button type="button" class="cal-nav" onclick="shiftMonth(-1)"><i class="ph-thin ph-caret-left"></i></button>
+      <span id="cal-title" class="cal-month-title"></span>
+      <button type="button" class="cal-nav" onclick="shiftMonth(1)"><i class="ph-thin ph-caret-right"></i></button>
+    </div>
+    <div id="cal-grid" class="cal-grid"></div>
+  </div>
+
+  <!-- ===== S03: DAY DETAIL ===== -->
+  <div id="screen-day-detail" class="screen" style="display:none">
+    <div class="detail-header">
+      <button type="button" class="back-btn" onclick="showScreen('calendar')"><i class="ph-thin ph-arrow-left"></i></button>
+      <h2 id="detail-title" class="detail-date-title"></h2>
+    </div>
+    <div id="detail-body"></div>
+  </div>
+
+  <!-- ===== S04: SEARCH ===== -->
+  <div id="screen-search" class="screen" style="display:none">
+    <div class="search-box-wrap glass">
+      <i class="ph-thin ph-magnifying-glass"></i>
+      <input id="search-input" type="text" placeholder="キーワードを入力…" autocomplete="off">
+    </div>
+    <div id="search-count"></div>
+    <div id="search-results"></div>
+  </div>
+
+  <!-- ===== BOTTOM NAV ===== -->
+  <nav id="bottom-nav" class="glass">
+    <button type="button" class="nav-btn active" id="nav-home" onclick="showScreen('home')">
+      <i class="ph-thin ph-house"></i>
+      <span>ホーム</span>
+    </button>
+    <button type="button" class="nav-btn" id="nav-calendar" onclick="showScreen('calendar')">
+      <i class="ph-thin ph-calendar-blank"></i>
+      <span>カレンダー</span>
+    </button>
+    <button type="button" class="nav-btn" id="nav-search" onclick="showScreen('search')">
+      <i class="ph-thin ph-magnifying-glass"></i>
+      <span>検索</span>
+    </button>
+  </nav>
+
+  <!-- ===== TOAST ===== -->
+  <div id="toast" style="display:none"></div>
+
+  <!-- ===== DELETE MODAL ===== -->
+  <div id="modal-delete" class="modal-overlay" style="display:none">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-title">この記録を削除しますか？</div>
+      <div id="modal-delete-preview" class="modal-body"></div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn cancel" onclick="closeDeleteModal()">キャンセル</button>
+        <button type="button" class="modal-btn danger" onclick="confirmDelete()">削除</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== RESET MODAL ===== -->
+  <div id="modal-reset" class="modal-overlay" style="display:none">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-title">サンプルデータに戻す</div>
+      <div class="modal-body">現在のデータはすべて削除されます。サンプルデータに戻しますか？</div>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn cancel" onclick="closeResetModal()">キャンセル</button>
+        <button type="button" class="modal-btn danger" onclick="confirmReset()">リセット</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    // ===== DATE HELPERS =====
+    function toDateStr(d) {
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+
+    function today() { return toDateStr(new Date()); }
+
+    function daysAgo(n) {
+      const d = new Date();
+      d.setDate(d.getDate() - n);
+      return toDateStr(d);
+    }
+
+    function oneYearAgo() {
+      const d = new Date();
+      d.setFullYear(d.getFullYear() - 1);
+      return toDateStr(d);
+    }
+
+    function formatDateJP(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const weekdays = ['日','月','火','水','木','金','土'];
+      const dow = new Date(y, m-1, d).getDay();
+      return `${y}年${m}月${d}日（${weekdays[dow]}）`;
+    }
+
+    function formatTime(isoStr) {
+      const d = new Date(isoStr);
+      return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+    }
+
+    function escHtml(str) {
+      return String(str)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // ===== SAMPLE DATA =====
+    function buildSampleData() {
+      const t  = today();
+      const y  = daysAgo(1);
+      const d3 = daysAgo(3);
+      const oya = oneYearAgo();
+      return {
+        entries: [
+          { id:'e001', text:'朝のコーヒーが美味しかった。最近グアテマラ豆がお気に入り',            date:t,   createdAt:`${t}T08:15:00`,   weather:{icon:'☀️',label:'晴れ',temp:8},  location:'東京・渋谷' },
+          { id:'e002', text:'MTGがキャンセルになって1時間空いた。集中して設計書書けた',            date:t,   createdAt:`${t}T11:30:00`,   weather:{icon:'☀️',label:'晴れ',temp:11}, location:'東京・渋谷' },
+          { id:'e003', text:'ランチ: 近所の新しいラーメン屋。醤油ラーメン850円。スープが濃くて好み。また来たい', date:t,   createdAt:`${t}T12:45:00`,   weather:{icon:'⛅',label:'くもり',temp:13},location:'東京・渋谷' },
+          { id:'e004', text:'React useEffect の deps 周りでバグ。30分はまった。useCallback で解決。memo と useCallback の使い分けが未だに迷う', date:y,   createdAt:`${y}T14:20:00`,   weather:{icon:'🌧️',label:'雨',temp:7},   location:null },
+          { id:'e005', text:'夕方、公園を20分散歩。桜がもうすぐ咲きそう。今年も花見できるかな',         date:y,   createdAt:`${y}T17:00:00`,   weather:{icon:'🌧️',label:'雨',temp:6},   location:'東京・代々木公園' },
+          { id:'e006', text:'長い会議の後に短い散歩をすると頭が切り替わる、という発見。\n今後も意識的に実践したい。\n特に午後3時以降の会議後は効果的かもしれない', date:d3, createdAt:`${d3}T15:30:00`, weather:{icon:'☀️',label:'晴れ',temp:10}, location:null },
+          { id:'e007', text:'近所でお花見。桜満開だった。来年も来よう',                              date:oya, createdAt:`${oya}T13:00:00`, weather:{icon:'☀️',label:'晴れ',temp:18}, location:'東京・代々木公園' },
+        ],
+        dayNotes: {
+          [t]: { plan:'午前中に設計書仕上げる。午後はコードレビュー。夕方ジム', actual:'' },
+          [y]: { plan:'バグ修正とユニットテスト追加', actual:'バグ修正できた。テストは明日に持ち越し' },
+        }
+      };
+    }
+
+    // ===== STATE =====
+    const state = {
+      currentScreen: 'home',
+      currentDetailDate: null,
+      calendarMonth: new Date(),
+      entries: [],
+      dayNotes: {},
+      pendingDeleteId: null,
+    };
+
+    // ===== LOCALSTORAGE =====
+    const LS_KEY = 'throwdiary_v1';
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (raw) {
+          const d = JSON.parse(raw);
+          state.entries  = d.entries  || [];
+          state.dayNotes = d.dayNotes || {};
+        } else {
+          const s = buildSampleData();
+          state.entries  = s.entries;
+          state.dayNotes = s.dayNotes;
+          saveData();
+        }
+      } catch(_) {
+        const s = buildSampleData();
+        state.entries  = s.entries;
+        state.dayNotes = s.dayNotes;
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(LS_KEY, JSON.stringify({ entries: state.entries, dayNotes: state.dayNotes }));
+      } catch(_) {
+        showToast('保存に失敗しました。古いデータを整理してください', true);
+      }
+    }
+
+    // ===== STREAK =====
+    function calcStreak() {
+      const entryDates = new Set(state.entries.map(e => e.date));
+      const t = today();
+      let streak = 0;
+      let d = new Date();
+      if (!entryDates.has(t)) d.setDate(d.getDate() - 1);
+      while (true) {
+        const s = toDateStr(d);
+        if (entryDates.has(s)) { streak++; d.setDate(d.getDate() - 1); }
+        else break;
+      }
+      return streak;
+    }
+
+    // ===== WEATHER MOCK =====
+    function getMockWeather() {
+      const h = new Date().getHours();
+      let icon, label, min, max;
+      if      (h < 6)  { icon='🌙'; label='夜';    min=2;  max=8; }
+      else if (h < 12) { icon='☀️'; label='晴れ';  min=6;  max=14; }
+      else if (h < 18) { icon='⛅'; label='くもり'; min=10; max=18; }
+      else             { icon='🌧️'; label='雨';    min=4;  max=12; }
+      const temp = Math.floor(Math.random() * (max - min + 1)) + min;
+      return { icon, label, temp };
+    }
+
+    // ===== TOAST =====
+    let toastTimer = null;
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.toggle('toast-error', isError);
+      el.style.display = 'block';
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.style.display = 'none'; }, isError ? 3000 : 2000);
+    }
+
+    // ===== SCREEN NAV =====
+    const NAV_MAP = { home:'home', calendar:'calendar', 'day-detail':'calendar', search:'search' };
+
+    function showScreen(name) {
+      ['home','calendar','day-detail','search'].forEach(s => {
+        document.getElementById(`screen-${s}`).style.display = s === name ? 'block' : 'none';
+      });
+      ['home','calendar','search'].forEach(s => {
+        document.getElementById(`nav-${s}`).classList.toggle('active', s === NAV_MAP[name]);
+      });
+      state.currentScreen = name;
+
+      if (name === 'home')       renderHome();
+      if (name === 'calendar')   renderCalendar();
+      if (name === 'day-detail') renderDayDetail();
+      if (name === 'search') {
+        renderSearch();
+        setTimeout(() => document.getElementById('search-input').focus(), 80);
+      }
+    }
+
+    // ===== HOME =====
+    function renderHome() {
+      const t = today();
+
+      // Streak
+      const streak = calcStreak();
+      const streakNum = document.getElementById('streak-num');
+      const streakLabel = document.querySelector('#streak-bar .streak-label');
+      if (streak === 0) {
+        document.getElementById('streak-bar').innerHTML =
+          '<span class="streak-icon">✨</span>' +
+          '<span class="streak-label" style="font-family:\'Cormorant Garamond\',serif;font-size:15px;font-weight:400;">今日から始めよう！</span>';
+      } else {
+        streakLabel.innerHTML = `<span class="streak-num">${streak}</span>日連続`;
+      }
+
+      // On This Day
+      const otdEntry = getOnThisDay();
+      const otdEl = document.getElementById('on-this-day');
+      if (otdEntry) {
+        const preview = otdEntry.text.replace(/\n/g,' ');
+        document.getElementById('otd-text').textContent =
+          preview.length > 30 ? preview.slice(0,30) + '…' : preview;
+        otdEl.style.display = 'block';
+      } else {
+        otdEl.style.display = 'none';
+      }
+
+      // Plan
+      const note = state.dayNotes[t] || { plan:'', actual:'' };
+      setNoteDisplay('plan', note.plan);
+
+      // Entries
+      const todayEntries = state.entries
+        .filter(e => e.date === t)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+      const countEl = document.getElementById('entries-count');
+      const listEl  = document.getElementById('entries-list');
+      countEl.textContent = `${todayEntries.length}件`;
+
+      if (todayEntries.length === 0) {
+        listEl.innerHTML = '<div class="empty-state">まず1行、投げ込んでみよう！<br><span style="font-size:12px;color:var(--placeholder);">3秒で記録できます</span></div>';
+      } else {
+        listEl.innerHTML = todayEntries.map(e => buildEntryHTML(e)).join('');
+        listEl.querySelectorAll('.entry-item').forEach(el => {
+          attachLongPress(el, el.dataset.id);
+        });
+      }
+
+      // Actual
+      setNoteDisplay('actual', note.actual);
+    }
+
+    function setNoteDisplay(type, value) {
+      const display = document.getElementById(`${type}-display`);
+      if (value) {
+        display.textContent = value;
+        display.classList.remove('empty');
+      } else {
+        display.textContent = '（未記入）';
+        display.classList.add('empty');
+      }
+    }
+
+    function buildEntryHTML(entry) {
+      const time = formatTime(entry.createdAt);
+      const w    = entry.weather;
+      const body = entry.text.replace(/\n/g,' ');
+      const preview = body.length > 50 ? body.slice(0,50) + '…' : body;
+      const locHtml = entry.location
+        ? `<div class="entry-location">📍${escHtml(entry.location)}</div>` : '';
+      const weatherHtml = w ? `<span>${w.icon}</span><span>${w.temp}°</span>` : '';
+      return `<div class="entry-item" data-id="${entry.id}">
+        <div class="entry-meta"><span>${time}</span>${weatherHtml}</div>
+        <div class="entry-body">${escHtml(preview)}</div>
+        ${locHtml}
+      </div>`;
+    }
+
+    // ===== ON THIS DAY =====
+    function getOnThisDay() {
+      const now  = new Date();
+      const mmdd = `${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+      const t    = today();
+      return state.entries
+        .filter(e => e.date !== t && e.date.slice(5) === mmdd)
+        .sort((a, b) => b.date.localeCompare(a.date))[0] || null;
+    }
+
+    // ===== THROW-IN =====
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('throwin-textarea').addEventListener('input', () => {
+        const hasText = document.getElementById('throwin-textarea').value.trim().length > 0;
+        document.getElementById('post-btn').style.display = hasText ? 'block' : 'none';
+      });
+    });
+
+    function handlePost() {
+      const ta   = document.getElementById('throwin-textarea');
+      const text = ta.value.trim();
+      if (!text) return;
+
+      const postBtn    = document.getElementById('post-btn');
+      const indicator  = document.getElementById('weather-indicator');
+      const capturedPhase = state.currentScreen;
+
+      postBtn.style.display = 'none';
+      ta.disabled = true;
+      indicator.style.display = 'block';
+
+      setTimeout(() => {
+        if (state.currentScreen !== capturedPhase) {
+          ta.disabled = false;
+          indicator.style.display = 'none';
+          return;
+        }
+        const w = getMockWeather();
+        const t = today();
+        const entry = {
+          id: `e${Date.now()}${Math.random().toString(36).slice(2,6)}`,
+          text, date: t,
+          createdAt: new Date().toISOString(),
+          weather: w, location: null,
+        };
+        state.entries.unshift(entry);
+        saveData();
+
+        ta.value = '';
+        ta.disabled = false;
+        indicator.style.display = 'none';
+
+        const todayEntries = state.entries
+          .filter(e => e.date === t)
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+        const listEl  = document.getElementById('entries-list');
+        const countEl = document.getElementById('entries-count');
+        countEl.textContent = `${todayEntries.length}件`;
+        listEl.innerHTML = todayEntries.map(e => buildEntryHTML(e)).join('');
+        listEl.querySelectorAll('.entry-item').forEach(el => attachLongPress(el, el.dataset.id));
+
+        const first = listEl.querySelector('.entry-item');
+        if (first) first.classList.add('entry-pop');
+
+        // Streak refresh
+        const streak = calcStreak();
+        const streakLabel = document.querySelector('#streak-bar .streak-label');
+        if (streakLabel && streak > 0) streakLabel.innerHTML = `<span class="streak-num">${streak}</span>日連続`;
+
+        showToast('記録しました ✓');
+      }, 400);
+    }
+
+    // ===== INLINE NOTE EDIT =====
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('plan-card').addEventListener('click',   () => openNoteEdit('plan'));
+      document.getElementById('actual-card').addEventListener('click', () => openNoteEdit('actual'));
+    });
+
+    function openNoteEdit(type) {
+      const ta      = document.getElementById(`${type}-textarea`);
+      const display = document.getElementById(`${type}-display`);
+      const saveBtn = document.getElementById(`${type}-save`);
+      if (ta.style.display === 'block') return;
+
+      const t    = today();
+      const note = state.dayNotes[t] || { plan:'', actual:'' };
+      display.style.display = 'none';
+      ta.value = note[type] || '';
+      ta.style.display = 'block';
+      saveBtn.style.display = 'block';
+      ta.focus();
+
+      ta.onblur = () => saveNote(type);
+    }
+
+    function saveNote(type) {
+      const ta      = document.getElementById(`${type}-textarea`);
+      const display = document.getElementById(`${type}-display`);
+      const saveBtn = document.getElementById(`${type}-save`);
+      if (ta.style.display !== 'block') return;
+
+      const t = today();
+      if (!state.dayNotes[t]) state.dayNotes[t] = { plan:'', actual:'' };
+      state.dayNotes[t][type] = ta.value;
+      saveData();
+
+      ta.style.display    = 'none';
+      saveBtn.style.display = 'none';
+      setNoteDisplay(type, ta.value);
+      display.style.display = 'block';
+      showToast('保存しました ✓');
+    }
+
+    // ===== LONG PRESS / DELETE =====
+    let lpTimer = null;
+
+    function attachLongPress(el, id) {
+      const start = () => { lpTimer = setTimeout(() => openDeleteModal(id), 600); };
+      const cancel = () => clearTimeout(lpTimer);
+      el.addEventListener('touchstart', start, { passive: true });
+      el.addEventListener('touchend',   cancel);
+      el.addEventListener('touchmove',  cancel);
+      el.addEventListener('mousedown',  start);
+      el.addEventListener('mouseup',    cancel);
+      el.addEventListener('mouseleave', cancel);
+    }
+
+    function openDeleteModal(id) {
+      const entry = state.entries.find(e => e.id === id);
+      if (!entry) return;
+      state.pendingDeleteId = id;
+      const preview = entry.text.replace(/\n/g,' ');
+      document.getElementById('modal-delete-preview').textContent =
+        `"${preview.length > 40 ? preview.slice(0,40) + '…' : preview}"`;
+      document.getElementById('modal-delete').style.display = 'flex';
+    }
+
+    function closeDeleteModal() {
+      document.getElementById('modal-delete').style.display = 'none';
+      state.pendingDeleteId = null;
+    }
+
+    function confirmDelete() {
+      if (!state.pendingDeleteId) return;
+      state.entries = state.entries.filter(e => e.id !== state.pendingDeleteId);
+      saveData();
+      closeDeleteModal();
+      renderHome();
+      showToast('削除しました');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('modal-delete').addEventListener('click', e => {
+        if (e.target === document.getElementById('modal-delete')) closeDeleteModal();
+      });
+      document.getElementById('modal-reset').addEventListener('click', e => {
+        if (e.target === document.getElementById('modal-reset')) closeResetModal();
+      });
+    });
+
+    // ===== RESET =====
+    function openResetModal()  { document.getElementById('modal-reset').style.display = 'flex'; }
+    function closeResetModal() { document.getElementById('modal-reset').style.display = 'none'; }
+
+    function confirmReset() {
+      localStorage.removeItem(LS_KEY);
+      const s = buildSampleData();
+      state.entries  = s.entries;
+      state.dayNotes = s.dayNotes;
+      saveData();
+      closeResetModal();
+      showScreen('home');
+      showToast('サンプルデータに戻しました ✓');
+    }
+
+    // ===== ON THIS DAY TAP =====
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('on-this-day').addEventListener('click', () => {
+        const e = getOnThisDay();
+        if (!e) return;
+        state.currentDetailDate = e.date;
+        showScreen('day-detail');
+      });
+    });
+
+    // ===== CALENDAR =====
+    function renderCalendar() {
+      const month = state.calendarMonth;
+      const y = month.getFullYear();
+      const m = month.getMonth();
+      document.getElementById('cal-title').textContent = `${y}年${m+1}月`;
+
+      const firstDow   = new Date(y, m, 1).getDay();
+      const daysInMonth = new Date(y, m+1, 0).getDate();
+      const t          = today();
+      const entryDates = new Set(state.entries.map(e => e.date));
+      const noteDates  = new Set(
+        Object.entries(state.dayNotes)
+          .filter(([,v]) => v.plan || v.actual)
+          .map(([k]) => k)
+      );
+
+      const weekdays = ['日','月','火','水','木','金','土'];
+      let html = weekdays.map(w => `<div class="cal-weekday">${w}</div>`).join('');
+      for (let i = 0; i < firstDow; i++) html += '<div class="cal-day empty">·</div>';
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const isToday = ds === t;
+        const hasDot  = entryDates.has(ds) || noteDates.has(ds);
+        html += `<div class="cal-day${isToday ? ' today' : ''}" onclick="tapCalDay('${ds}')">
+          <span>${d}</span>
+          ${hasDot ? '<span class="cal-dot"></span>' : '<span class="cal-dot-empty"></span>'}
+        </div>`;
+      }
+      document.getElementById('cal-grid').innerHTML = html;
+    }
+
+    function shiftMonth(delta) {
+      const m = state.calendarMonth;
+      state.calendarMonth = new Date(m.getFullYear(), m.getMonth() + delta, 1);
+      renderCalendar();
+    }
+
+    function tapCalDay(dateStr) {
+      state.currentDetailDate = dateStr;
+      showScreen('day-detail');
+    }
+
+    // ===== DAY DETAIL =====
+    function renderDayDetail() {
+      if (!state.currentDetailDate) { showScreen('calendar'); return; }
+      const date = state.currentDetailDate;
+      document.getElementById('detail-title').textContent = formatDateJP(date);
+
+      const note    = state.dayNotes[date] || { plan:'', actual:'' };
+      const entries = state.entries
+        .filter(e => e.date === date)
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+
+      if (!note.plan && !note.actual && entries.length === 0) {
+        document.getElementById('detail-body').innerHTML =
+          '<div class="empty-state" style="margin-top:48px;">この日の記録はまだありません</div>';
+        return;
+      }
+
+      let html = '';
+
+      html += `<div class="detail-note-card glass">
+        <span class="section-label">計画</span>
+        <div class="detail-note-text ${note.plan ? '' : 'empty'}">${note.plan ? escHtml(note.plan) : '（未記入）'}</div>
+      </div>`;
+
+      if (entries.length > 0) {
+        html += `<div class="timeline-header">
+          <span class="section-label">タイムライン</span>
+          <span style="font-size:12px;color:var(--text-muted);">${entries.length}件</span>
+        </div>`;
+        html += entries.map(e => {
+          const time = formatTime(e.createdAt);
+          const w    = e.weather;
+          const wHtml = w ? `<span>${w.icon}</span><span>${w.temp}°</span>` : '';
+          const locHtml = e.location
+            ? `<div class="entry-location" style="margin-top:4px;">📍${escHtml(e.location)}</div>` : '';
+          return `<div class="entry-item" style="margin-bottom:8px;">
+            <div class="entry-meta"><span>${time}</span>${wHtml}</div>
+            <div class="entry-body" style="white-space:pre-wrap;">${escHtml(e.text)}</div>
+            ${locHtml}
+          </div>`;
+        }).join('');
+      }
+
+      html += `<div class="detail-note-card glass" style="margin-top:14px;">
+        <span class="section-label">実績</span>
+        <div class="detail-note-text ${note.actual ? '' : 'empty'}">${note.actual ? escHtml(note.actual) : '（未記入）'}</div>
+      </div>`;
+
+      document.getElementById('detail-body').innerHTML = html;
+    }
+
+    // ===== SEARCH =====
+    function renderSearch() {
+      const query = document.getElementById('search-input').value.trim();
+      const normalize = s => s.toLowerCase().replace(/[Ａ-Ｚａ-ｚ０-９]/g,
+        c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+
+      const all = [...state.entries].sort((a, b) => b.date.localeCompare(a.date));
+      const results = !query
+        ? all
+        : all.filter(e => normalize(e.text).includes(normalize(query)));
+
+      const countEl   = document.getElementById('search-count');
+      const resultsEl = document.getElementById('search-results');
+
+      countEl.textContent = !query ? `全件 (${results.length}件)` : `${results.length}件`;
+
+      if (results.length === 0) {
+        resultsEl.innerHTML = `<div class="empty-state">「${escHtml(query)}」の記録はありません</div>`;
+        return;
+      }
+
+      resultsEl.innerHTML = results.map(e => {
+        const [y, m, d] = e.date.split('-');
+        const w = e.weather;
+        const body = e.text.replace(/\n/g,' ');
+        const preview = body.length > 50 ? body.slice(0,50) + '…' : body;
+        return `<div class="search-item" onclick="tapSearchEntry('${e.date}')">
+          <div class="search-item-date">${y}/${m}/${d} ${w ? w.icon : ''}</div>
+          <div class="search-item-text">${escHtml(preview)}</div>
+        </div>`;
+      }).join('');
+    }
+
+    function tapSearchEntry(dateStr) {
+      state.currentDetailDate = dateStr;
+      showScreen('day-detail');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      document.getElementById('search-input').addEventListener('input', renderSearch);
+    });
+
+    // ===== INIT =====
+    document.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      showScreen('home');
+    });
+  </script>
+</body>
+</html>

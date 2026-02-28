@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>デザインギャラリー — 投げ込み日記</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --surface2: #1e1e2a;
+      --border: #2a2a3a;
+      --text: #e8e8f0;
+      --text-muted: #7070a0;
+      --accent: #7c6af7;
+      --accent2: #f59e0b;
+      --radius: 12px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic', sans-serif;
+      min-height: 100vh;
+    }
+
+    /* ===== HEADER ===== */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(10, 10, 15, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .header-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .header-title span {
+      color: var(--accent);
+    }
+
+    .header-count {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      padding: 7px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.8; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    /* ===== FILTER BAR ===== */
+    .filter-bar {
+      padding: 12px 24px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .filter-chip {
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+    .filter-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .filter-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* ===== GRID ===== */
+    .grid-container {
+      padding: 24px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+      position: relative;
+    }
+    .card:hover {
+      border-color: var(--accent);
+      transform: translateY(-3px);
+      box-shadow: 0 8px 32px rgba(124, 106, 247, 0.25);
+    }
+    .card.selected {
+      border-color: var(--accent2);
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.3);
+    }
+
+    .card-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 2;
+      background: var(--accent2);
+      color: #000;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      display: none;
+    }
+    .card.selected .card-badge { display: block; }
+
+    .card-preview {
+      width: 100%;
+      aspect-ratio: 375 / 450;
+      overflow: hidden;
+      background: #111;
+      position: relative;
+    }
+
+    .card-preview iframe {
+      width: 375px;
+      height: 812px;
+      border: none;
+      transform-origin: top left;
+      pointer-events: none;
+      display: block;
+    }
+
+    .card-info {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .card-number {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .card-name {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .card-tags {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .tag {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .tag-dark  { background: #1e293b; color: #7dd3fc; }
+    .tag-light { background: #fef3c7; color: #78350f; }
+    .tag-warm  { background: #fce7f3; color: #9d174d; }
+    .tag-gb    { background: #1a2e1a; color: #9bbc0f; }
+
+    /* ===== LIGHTBOX ===== */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(8px);
+    }
+    .lightbox.open { display: flex; }
+
+    .lightbox-inner {
+      display: flex;
+      width: 100%;
+      height: 100%;
+    }
+
+    .lightbox-sidebar {
+      width: 280px;
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .lightbox-sidebar-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .lightbox-sidebar-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .lightbox-close {
+      background: var(--surface2);
+      border: none;
+      color: var(--text);
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lightbox-close:hover { background: var(--border); }
+
+    .lightbox-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+    .lightbox-list::-webkit-scrollbar { width: 4px; }
+    .lightbox-list::-webkit-scrollbar-track { background: transparent; }
+    .lightbox-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .lightbox-item {
+      padding: 9px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.1s;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid transparent;
+    }
+    .lightbox-item:hover { background: var(--surface2); }
+    .lightbox-item.active {
+      background: rgba(124, 106, 247, 0.15);
+      border-color: var(--accent);
+    }
+
+    .lightbox-item-num {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 700;
+      min-width: 22px;
+    }
+
+    .lightbox-item-name {
+      font-size: 13px;
+      font-weight: 600;
+      flex: 1;
+    }
+
+    .lightbox-item-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .lightbox-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      gap: 16px;
+      overflow: hidden;
+    }
+
+    .lightbox-info {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .lightbox-nav {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+    .lightbox-nav:hover { background: var(--accent); border-color: var(--accent); }
+
+    .lightbox-title-block {
+      text-align: center;
+    }
+
+    .lightbox-num {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-bottom: 2px;
+    }
+
+    .lightbox-name {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .lightbox-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .lightbox-frame-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      width: 100%;
+    }
+
+    .lightbox-phone {
+      width: 375px;
+      height: 812px;
+      overflow: hidden;
+      border-radius: 36px;
+      box-shadow: 0 32px 80px rgba(0,0,0,0.8), 0 0 0 8px #1e1e2a, 0 0 0 10px #2a2a3a;
+      flex-shrink: 0;
+    }
+
+    .lightbox-phone iframe {
+      width: 375px;
+      height: 812px;
+      border: none;
+      display: block;
+    }
+
+    .lightbox-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .lightbox-select-btn {
+      padding: 10px 28px;
+      background: var(--accent2);
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    .lightbox-select-btn:hover { opacity: 0.85; }
+    .lightbox-select-btn.selected-btn { background: #22c55e; color: #fff; }
+
+    /* ===== SELECTION PANEL ===== */
+    .selection-panel {
+      display: none;
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 500;
+      background: var(--surface);
+      border: 1px solid var(--accent2);
+      border-radius: 16px;
+      padding: 14px 24px;
+      box-shadow: 0 16px 48px rgba(0,0,0,0.5);
+      align-items: center;
+      gap: 16px;
+      min-width: 360px;
+    }
+    .selection-panel.visible { display: flex; }
+
+    .selection-info {
+      flex: 1;
+    }
+
+    .selection-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .selection-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent2);
+    }
+
+    /* ===== HIDDEN ===== */
+    .hidden { display: none !important; }
+
+    /* ===== KEYBOARD HINT ===== */
+    .kbd-hint {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 200;
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      line-height: 1.8;
+    }
+    kbd {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 11px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <div class="header-title">デザインギャラリー <span>投げ込み日記</span></div>
+    <div class="header-count" id="count-label">30パターン</div>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-ghost" onclick="clearSelection()">選択をリセット</button>
+    <button type="button" class="btn btn-primary" id="confirm-btn" onclick="confirmSelection()" style="display:none">このデザインで決定</button>
+  </div>
+</header>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <button type="button" class="filter-chip active" onclick="filterBy('all', this)">すべて</button>
+  <button type="button" class="filter-chip" onclick="filterBy('dark', this)">🌙 ダーク</button>
+  <button type="button" class="filter-chip" onclick="filterBy('light', this)">☀️ ライト</button>
+  <button type="button" class="filter-chip" onclick="filterBy('retro', this)">🕹 レトロ</button>
+  <button type="button" class="filter-chip" onclick="filterBy('japanese', this)">⛩ 和風</button>
+  <button type="button" class="filter-chip" onclick="filterBy('animated', this)">✨ 動き</button>
+</div>
+
+<!-- GRID -->
+<div class="grid-container">
+  <div class="grid" id="gallery-grid"></div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox">
+  <div class="lightbox-inner">
+    <!-- Sidebar list -->
+    <div class="lightbox-sidebar">
+      <div class="lightbox-sidebar-header">
+        <span class="lightbox-sidebar-title">全パターン</span>
+        <button type="button" class="lightbox-close" onclick="closeLightbox()">✕</button>
+      </div>
+      <div class="lightbox-list" id="lightbox-list"></div>
+    </div>
+    <!-- Main view -->
+    <div class="lightbox-main">
+      <div class="lightbox-info">
+        <button type="button" class="lightbox-nav" id="lb-prev" onclick="lightboxNav(-1)">←</button>
+        <div class="lightbox-title-block">
+          <div class="lightbox-num" id="lb-num"></div>
+          <div class="lightbox-name" id="lb-name"></div>
+          <div class="lightbox-desc" id="lb-desc"></div>
+        </div>
+        <button type="button" class="lightbox-nav" id="lb-next" onclick="lightboxNav(1)">→</button>
+      </div>
+      <div class="lightbox-frame-wrap">
+        <div class="lightbox-phone">
+          <iframe id="lb-iframe" src="" title="プレビュー"></iframe>
+        </div>
+      </div>
+      <div class="lightbox-actions">
+        <button type="button" class="lightbox-select-btn" id="lb-select-btn" onclick="toggleSelectFromLightbox()">このデザインを選択</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SELECTION PANEL -->
+<div class="selection-panel" id="selection-panel">
+  <div class="selection-info">
+    <div class="selection-label">選択中のデザイン</div>
+    <div class="selection-name" id="selection-name">—</div>
+  </div>
+  <button type="button" class="btn btn-primary" onclick="confirmSelection()">このデザインで決定 →</button>
+</div>
+
+<!-- KEYBOARD HINT -->
+<div class="kbd-hint" id="kbd-hint" style="display:none">
+  <kbd>←</kbd><kbd>→</kbd> 前後のデザイン &nbsp; <kbd>Space</kbd> 選択 &nbsp; <kbd>Esc</kbd> 閉じる
+</div>
+
+<script>
+const PATTERNS = [
+  { id:  1, file: 'preview_01_cyberpunk.html',    name: 'サイバーパンク',     desc: 'ダーク / ネオングロー / グリッチ',          tags: ['dark'], color: '#00f5ff' },
+  { id:  2, file: 'preview_02_ultrapop.html',     name: 'ウルトラポップ',     desc: 'ライト / 蛍光色爆発 / コミック風',          tags: ['light', 'animated'], color: '#ff2d78' },
+  { id:  3, file: 'preview_03_minimalism.html',   name: 'ミニマリズム',       desc: 'ライト / モノトーン / タイポ主導',          tags: ['light'], color: '#888' },
+  { id:  4, file: 'preview_04_tactile.html',      name: '手触り',             desc: '暖色 / クラフト紙 / 手書き風',             tags: ['light', 'japanese'], color: '#c8894e' },
+  { id:  5, file: 'preview_05_order.html',        name: '秩序',               desc: 'ダーク / 黄金比 / 幾何学',                 tags: ['dark'], color: '#a78bfa' },
+  { id:  6, file: 'preview_06_brutalist.html',    name: '超機能主義',         desc: 'ライト / ターミナル風 / ブルータリスト',   tags: ['light'], color: '#111' },
+  { id:  7, file: 'preview_07_artdeco.html',      name: 'アールデコ',         desc: 'ダーク / エメラルド×金 / シンメトリー',   tags: ['dark'], color: '#d4af37' },
+  { id:  8, file: 'preview_08_editorial.html',    name: 'エディトリアル',     desc: 'ライト / 雑誌風 / 非対称レイアウト',       tags: ['light'], color: '#e63946' },
+  { id:  9, file: 'preview_09_retrofuture.html',  name: 'レトロフューチャー', desc: 'ダーク / Y2K / ガラスモーフィズム',        tags: ['dark', 'animated'], color: '#a855f7' },
+  { id: 10, file: 'preview_10_luxury.html',       name: 'ラグジュアリー',     desc: 'ダーク / シャンパンゴールド / 極細線',     tags: ['dark'], color: '#c9a84c' },
+  { id: 11, file: 'preview_11_japanese.html',     name: '和モダン',           desc: '和紙 / 朱色アクセント / 縦書き装飾',       tags: ['japanese', 'light'], color: '#c0392b' },
+  { id: 12, file: 'preview_12_vaporwave.html',    name: 'ヴェイパーウェーブ', desc: 'ダーク / ピンク×シアン / グリッド',        tags: ['dark', 'animated'], color: '#ff71ce' },
+  { id: 13, file: 'preview_13_kawaii.html',       name: 'カワイイ',           desc: 'パステル / ピンク×水色 / 丸角',            tags: ['light', 'animated'], color: '#f9a8d4' },
+  { id: 14, file: 'preview_14_bento.html',        name: 'ベントーグリッド',   desc: 'ライト / モジュラー / カード型配置',       tags: ['light'], color: '#3b82f6' },
+  { id: 15, file: 'preview_15_liquidglass.html',  name: 'リキッドグラス',     desc: 'ダーク / ガラスモーフィズム / 流体',       tags: ['dark', 'animated'], color: '#67e8f9' },
+  { id: 16, file: 'preview_16_dopamine.html',     name: 'ドーパミン',         desc: '暖色 / オレンジメイン / ボールドタイポ',   tags: ['light', 'animated'], color: '#f97316' },
+  { id: 17, file: 'preview_17_terminal.html',     name: 'ターミナル',         desc: 'ダーク(緑) / CRTスキャンライン',           tags: ['dark', 'retro', 'animated'], color: '#00ff41' },
+  { id: 18, file: 'preview_18_sumi.html',         name: '水墨',               desc: '和紙 / 墨色 / 朱色アクセント / 書道風',   tags: ['japanese'], color: '#4a3728' },
+  { id: 19, file: 'preview_19_swiss.html',        name: 'スイスタイポ',       desc: 'ライト / 赤×白×黒 / グリッドシステム',   tags: ['light'], color: '#ef4444' },
+  { id: 20, file: 'preview_20_retrogame.html',    name: 'レトロゲーム',       desc: 'ダーク / ピクセルアート / ネオン',         tags: ['dark', 'retro', 'animated'], color: '#ffd700' },
+  { id: 21, file: 'preview_21_brutalist.html',    name: 'ブルータリスト',     desc: 'ライト / 白黒 / 巨大タイポ / RAW',        tags: ['light'], color: '#111' },
+  { id: 22, file: 'preview_22_vapor.html',        name: 'Vapor',              desc: 'ダーク / 紫×ピンク×シアン / Win95風',    tags: ['dark', 'retro'], color: '#bf5af2' },
+  { id: 23, file: 'preview_23_tabloid.html',      name: 'タブロイド',         desc: 'ライト(紙) / 新聞風 / 黄×赤見出し',       tags: ['light', 'retro'], color: '#dc2626' },
+  { id: 24, file: 'preview_24_famicom.html',      name: 'ファミコン',         desc: 'ダーク / FC実機パレット / ピクセル',       tags: ['dark', 'retro', 'animated'], color: '#e52521' },
+  { id: 25, file: 'preview_25_gameboy.html',      name: 'ゲームボーイ',       desc: 'GB緑 / 4階調緑 / GB本体フレーム',          tags: ['retro', 'animated'], color: '#9bbc0f' },
+  { id: 26, file: 'preview_26_sega.html',         name: 'セガ',               desc: 'ダーク(青) / セガブルー / チェッカーフロア',tags: ['dark', 'retro'], color: '#0066cc' },
+  { id: 27, file: 'preview_27_playstation.html',  name: 'PlayStation',        desc: 'ダーク / ○×△□ / 浮遊パーティクル',     tags: ['dark', 'retro', 'animated'], color: '#0070cc' },
+  { id: 28, file: 'preview_28_seasons.html',      name: '四季',               desc: '可変 / 春夏秋冬切替 / 季節装飾',           tags: ['animated', 'japanese'], color: '#f472b6' },
+  { id: 29, file: 'preview_29_weather.html',      name: '天気',               desc: '可変 / 晴曇雨雪切替 / 天気アニメ',         tags: ['animated'], color: '#38bdf8' },
+  { id: 30, file: 'preview_30_psyche.html',       name: 'サイケ',             desc: 'ダーク / 万華鏡グラデ / ネオン爆発',       tags: ['dark', 'animated'], color: '#ff00ff' },
+];
+
+let selectedId = null;
+let lightboxIndex = 0;
+let currentFilter = 'all';
+let iframesLoaded = new Set();
+
+// Compute iframe scale for card preview
+function getCardScale() {
+  // card preview width / phone frame width
+  // We'll compute dynamically based on card width
+  return 220 / 375;
+}
+
+// ===== BUILD GRID =====
+function buildGrid(patterns) {
+  const grid = document.getElementById('gallery-grid');
+  grid.innerHTML = '';
+  patterns.forEach((p, idx) => {
+    const scale = 220 / 375;
+    const card = document.createElement('div');
+    card.className = 'card' + (p.id === selectedId ? ' selected' : '');
+    card.dataset.id = p.id;
+    card.onclick = () => openLightbox(PATTERNS.findIndex(x => x.id === p.id));
+
+    card.innerHTML = `
+      <div class="card-badge">✓ 選択中</div>
+      <div class="card-preview">
+        <iframe
+          data-src="${p.file}"
+          src="about:blank"
+          title="${p.name}"
+          style="transform: scale(${scale}); width:375px; height:812px;"
+          loading="lazy"
+        ></iframe>
+      </div>
+      <div class="card-info">
+        <div class="card-number">${String(p.id).padStart(2,'0')}</div>
+        <div class="card-name">${p.name}</div>
+        <div class="card-tags">
+          ${p.tags.map(t => `<span class="tag ${tagClass(t)}">${tagLabel(t)}</span>`).join('')}
+        </div>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+  lazyLoadIframes();
+}
+
+function tagClass(t) {
+  if (t === 'dark') return 'tag-dark';
+  if (t === 'light') return 'tag-light';
+  if (t === 'japanese') return 'tag-warm';
+  if (t === 'retro') return 'tag-gb';
+  return 'tag-dark';
+}
+function tagLabel(t) {
+  const map = { dark:'🌙 ダーク', light:'☀️ ライト', retro:'🕹 レトロ', japanese:'⛩ 和風', animated:'✨ 動き' };
+  return map[t] || t;
+}
+
+// ===== LAZY LOAD IFRAMES =====
+function lazyLoadIframes() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const iframe = entry.target;
+        const src = iframe.dataset.src;
+        if (src && iframe.src === 'about:blank') {
+          iframe.src = src;
+        }
+        observer.unobserve(iframe);
+      }
+    });
+  }, { rootMargin: '200px' });
+
+  document.querySelectorAll('.card-preview iframe[data-src]').forEach(iframe => {
+    observer.observe(iframe);
+  });
+}
+
+// ===== FILTER =====
+function filterBy(type, btn) {
+  currentFilter = type;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  const filtered = type === 'all' ? PATTERNS : PATTERNS.filter(p => p.tags.includes(type));
+  document.getElementById('count-label').textContent = `${filtered.length}パターン`;
+  buildGrid(filtered);
+}
+
+// ===== BUILD LIGHTBOX LIST =====
+function buildLightboxList() {
+  const list = document.getElementById('lightbox-list');
+  list.innerHTML = '';
+  PATTERNS.forEach((p, idx) => {
+    const item = document.createElement('div');
+    item.className = 'lightbox-item' + (idx === lightboxIndex ? ' active' : '');
+    item.id = `lb-item-${idx}`;
+    item.onclick = () => setLightboxIndex(idx);
+    item.innerHTML = `
+      <span class="lightbox-item-num">${String(p.id).padStart(2,'0')}</span>
+      <span class="lightbox-item-name">${p.name}</span>
+      <span class="lightbox-item-dot" style="background:${p.color}"></span>
+    `;
+    list.appendChild(item);
+  });
+}
+
+// ===== LIGHTBOX =====
+function openLightbox(idx) {
+  lightboxIndex = idx;
+  buildLightboxList();
+  updateLightboxContent();
+  document.getElementById('lightbox').classList.add('open');
+  document.getElementById('kbd-hint').style.display = 'block';
+}
+
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+  document.getElementById('kbd-hint').style.display = 'none';
+}
+
+function setLightboxIndex(idx) {
+  lightboxIndex = idx;
+  updateLightboxContent();
+  // update list active
+  document.querySelectorAll('.lightbox-item').forEach((el, i) => {
+    el.classList.toggle('active', i === idx);
+  });
+  // scroll list to active
+  const activeItem = document.getElementById(`lb-item-${idx}`);
+  if (activeItem) activeItem.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function lightboxNav(dir) {
+  const newIdx = (lightboxIndex + dir + PATTERNS.length) % PATTERNS.length;
+  setLightboxIndex(newIdx);
+}
+
+function updateLightboxContent() {
+  const p = PATTERNS[lightboxIndex];
+  document.getElementById('lb-num').textContent = `${String(p.id).padStart(2,'0')} / 30`;
+  document.getElementById('lb-name').textContent = p.name;
+  document.getElementById('lb-desc').textContent = p.desc;
+  document.getElementById('lb-iframe').src = p.file;
+
+  const btn = document.getElementById('lb-select-btn');
+  if (p.id === selectedId) {
+    btn.textContent = '✓ 選択中（クリックで解除）';
+    btn.classList.add('selected-btn');
+  } else {
+    btn.textContent = 'このデザインを選択';
+    btn.classList.remove('selected-btn');
+  }
+}
+
+function toggleSelectFromLightbox() {
+  const p = PATTERNS[lightboxIndex];
+  if (p.id === selectedId) {
+    clearSelection();
+  } else {
+    selectPattern(p.id);
+  }
+  updateLightboxContent();
+}
+
+// ===== SELECTION =====
+function selectPattern(id) {
+  selectedId = id;
+  const p = PATTERNS.find(x => x.id === id);
+  // update cards
+  document.querySelectorAll('.card').forEach(card => {
+    card.classList.toggle('selected', Number(card.dataset.id) === id);
+  });
+  // show selection panel
+  document.getElementById('selection-name').textContent = `${String(p.id).padStart(2,'0')}. ${p.name} — ${p.desc}`;
+  document.getElementById('selection-panel').classList.add('visible');
+  document.getElementById('confirm-btn').style.display = 'block';
+}
+
+function clearSelection() {
+  selectedId = null;
+  document.querySelectorAll('.card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('selection-panel').classList.remove('visible');
+  document.getElementById('confirm-btn').style.display = 'none';
+  const btn = document.getElementById('lb-select-btn');
+  btn.textContent = 'このデザインを選択';
+  btn.classList.remove('selected-btn');
+}
+
+function confirmSelection() {
+  if (!selectedId) return;
+  const p = PATTERNS.find(x => x.id === selectedId);
+  const msg = `【デザイン決定】\n\n${String(p.id).padStart(2,'0')}. ${p.name}\n${p.desc}\n\nこのデザインで proto-05-html-builder を実行します。`;
+  alert(msg);
+}
+
+// ===== KEYBOARD =====
+document.addEventListener('keydown', (e) => {
+  const lb = document.getElementById('lightbox');
+  if (!lb.classList.contains('open')) return;
+  if (e.key === 'ArrowLeft')  { lightboxNav(-1); e.preventDefault(); }
+  if (e.key === 'ArrowRight') { lightboxNav(1);  e.preventDefault(); }
+  if (e.key === 'Escape')     { closeLightbox(); }
+  if (e.key === ' ') { toggleSelectFromLightbox(); e.preventDefault(); }
+});
+
+// ===== INIT =====
+buildGrid(PATTERNS);
+</script>
+</body>
+</html>
